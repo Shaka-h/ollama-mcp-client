@@ -55,13 +55,13 @@ pub struct OllamaChat {
     pub ollama: Ollama,
     history: ChatHistory,
     tool_manager: Arc<tokio::sync::Mutex<ToolManager>>,
-    settings_manager: Arc<Mutex<SettingsManager>>,
+    settings_manager: Arc<tokio::sync::Mutex<SettingsManager>>,
 }
 
 impl OllamaChat {
     pub fn new(
         tool_manager: Arc<tokio::sync::Mutex<ToolManager>>,
-        settings_manager: Arc<Mutex<SettingsManager>>,
+        settings_manager: Arc<tokio::sync::Mutex<SettingsManager>>,
         ollama_host: Option<String>,
     ) -> Self {
         let ollama = if let Some(host) = ollama_host {
@@ -87,7 +87,7 @@ impl OllamaChat {
         &self,
         messages: Vec<ChatMessage>,
     ) -> AppResult<Receiver<ChatMessageResponse>> {
-        let model_name = self.settings_manager.lock().unwrap().model_name.clone();
+        let model_name = self.settings_manager.lock().await.model_name.clone();
         let mut messages = messages;
 
         let tools_capability = self
@@ -109,7 +109,7 @@ impl OllamaChat {
         let mut model_options = ModelOptions::default();
 
         {
-            let settings = self.settings_manager.lock().unwrap();
+            let settings = self.settings_manager.lock().await;
             model_options = model_options
                 .seed(settings.model_seed)
                 .temperature(settings.model_temperature);
@@ -156,8 +156,8 @@ impl OllamaChat {
         let tool_manager = self.tool_manager.clone();
 
         let history = self.history.clone();
-        let tool_confirmation = self.settings_manager.lock().unwrap().tool_confirmation;
-        let verbose_tool_calls = self.settings_manager.lock().unwrap().verbose_tool_calls;
+        let tool_confirmation = self.settings_manager.lock().await.tool_confirmation;
+        let verbose_tool_calls = self.settings_manager.lock().await.verbose_tool_calls;
         tokio::spawn(async move {
             while let Some(Ok(res)) = stream.next().await {
                 {

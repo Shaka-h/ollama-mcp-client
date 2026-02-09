@@ -28,7 +28,7 @@ pub use utils::RoundedBox;
 pub struct AppUI {
     ollama_chat: OllamaChat,
     tool_manager: Arc<tokio::sync::Mutex<ToolManager>>,
-    settings_manager: Arc<Mutex<SettingsManager>>,
+    settings_manager: Arc<tokio::sync::Mutex<SettingsManager>>,
     running: bool,
 }
 
@@ -40,7 +40,7 @@ impl AppUI {
     pub fn new(
         ollama_chat: OllamaChat,
         tool_manager: Arc<tokio::sync::Mutex<ToolManager>>,
-        settings_manager: Arc<Mutex<SettingsManager>>,
+        settings_manager: Arc<tokio::sync::Mutex<SettingsManager>>,
     ) -> Self {
         AppUI {
             ollama_chat,
@@ -70,7 +70,7 @@ impl AppUI {
 
             while let Some(res) = stream.recv().await {
                 if let Some(message) = res.message.thinking {
-                    if self.settings_manager.lock().unwrap().show_thinking {
+                    if self.settings_manager.lock().await.show_thinking {
                         if !is_thinking {
                             stdout
                                 .write_all(
@@ -87,7 +87,7 @@ impl AppUI {
                     is_thinking = true;
                 } else {
                     if is_thinking {
-                        if self.settings_manager.lock().unwrap().show_thinking {
+                        if self.settings_manager.lock().await.show_thinking {
                             stdout
                                 .write_all(
                                     colorize_text("</thinking>\n", AnsiColor::BrightBlack)
@@ -166,15 +166,15 @@ impl AppUI {
                 },
                 "/settings" => match args.as_str() {
                     "show" => {
-                        let settings = self.settings_manager.lock().unwrap();
+                        let settings = self.settings_manager.lock().await;
                         println!("{}", settings.render(true));
                     }
                     "edit" => {
-                        let mut settings = self.settings_manager.lock().unwrap();
+                        let mut settings = self.settings_manager.lock().await;
                         settings.render_edit_menu().await;
                     }
                     "save" => {
-                        let settings = self.settings_manager.lock().unwrap();
+                        let settings = self.settings_manager.lock().await;
                         settings
                             .save_to_file(&settings.config_file_path)
                             .unwrap_or_else(|err| {
@@ -191,7 +191,7 @@ impl AppUI {
                             "{}",
                             RoundedBox::new(
                                 &render_model_info(
-                                    self.settings_manager.lock().unwrap().model_name.clone(),
+                                    self.settings_manager.lock().await.model_name.clone(),
                                     &self.ollama_chat.ollama
                                 )
                                 .await,
@@ -212,7 +212,7 @@ impl AppUI {
                                 });
 
                         if !model.is_empty() {
-                            let mut settings = self.settings_manager.lock().unwrap();
+                            let mut settings = self.settings_manager.lock().await;
                             settings.model_name = model;
                             if settings.auto_save_config {
                                 settings
@@ -243,7 +243,7 @@ impl AppUI {
                             .ollama_chat
                             .ollama
                             .generate(GenerationRequest::new(
-                                self.settings_manager.lock().unwrap().model_name.clone(),
+                                self.settings_manager.lock().await.model_name.clone(),
                                 "",
                             ))
                             .await
@@ -257,7 +257,7 @@ impl AppUI {
                             .ollama_chat
                             .ollama
                             .pull_model_stream(
-                                self.settings_manager.lock().unwrap().model_name.clone(),
+                                self.settings_manager.lock().await.model_name.clone(),
                                 false,
                             )
                             .await

@@ -4,15 +4,28 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-tokio = "1.46.1"
 tokio-stream = "0.1.17"
 ollama-rs = { version = "0.3.2", features = ["stream"] }
 clap = { version = "4.5.41", features = ["derive"] }
 dirs = "6.0.0"
-serde = "1.0.219"
-serde_json = "1.0.141"
 rmcp = { version = "0.3.0", features = ["client", "reqwest", "transport-child-process", "transport-sse-client", "transport-streamable-http-client"] }
 reqwest = "0.12.22"
 crossterm = "0.29.0"
 regex = "1.11.1"
 terminal_size = "0.4.2"
+
+
+axum = "0.8.8"
+chrono = { version = "0.4.42", features = ["serde"] }
+dotenv = "0.15.0"
+jsonwebtoken = "10.2.0"
+rand_core = { version = "0.6.4", features = ["std"] }
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = "1.0.149"
+sqlx = { version = "0.8.6", features = ["runtime-async-std-native-tls", "postgres", "chrono", "uuid"] }
+time = "0.3.44"
+tokio = { version = "1.49.0", features = ["full"] }
+tower-http = { version = "0.6.8", features = ["cors"] }
+uuid = { version = "1.19.0", features = ["serde", "v4"] }
+argon2 = "0.5.3"
+axum-extra = {version = "0.12.5", features = ["cookie"]}
